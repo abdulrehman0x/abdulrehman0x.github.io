@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Abdul Rehman — Systems Programmer</title>
+    <meta
+      name="description"
+      content="Personal portfolio of Abdul Rehman, a Systems Programmer & Software Engineering Student specializing in low-level C++, real-time engines, hardware-aware benchmarks, and AI-integrated tooling."
+    />
+    <meta property="og:title" content="Abdul Rehman — Systems Programmer" />
+    <meta
+      property="og:description"
+      content="Deterministic C++ engines, hardware-aware benchmarks, and AI-powered prototypes built for speed and clarity."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0C0C0C" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./script.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <!-- Fixed Full-Viewport Three.js WebGL Layer + Graceful CSS Fallback -->
+    <div class="webgl-backdrop" id="webgl-backdrop" aria-hidden="true">
+      <div class="webgl-css-fallback" id="webgl-css-fallback">
+        <div class="eclipse-fallback-orb"></div>
+      </div>
+      <canvas id="webgl-canvas"></canvas>
+    </div>
+
+    <!-- Lag-Damped Pointer Telemetry Halo -->
+    <div class="cursor-halo" id="cursor-halo" aria-hidden="true"></div>
+
+    <!-- Scroll Progress Indicator -->
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div class="scroll-progress-bar" id="scroll-progress-bar"></div>
+    </div>
+
+    <!-- Foreground Semantic Content Layer -->
+    <div class="site-shell">
+      <!-- Section 1: Navbar -->
+      <header class="site-header" id="top">
+        <div class="container header-inner">
+          <a href="#top" class="brand-mark">
+            <span class="brand-dot" aria-hidden="true"></span>
+            <span>Abdul Rehman</span>
+          </a>
+
+          <nav class="primary-nav" aria-label="Primary navigation">
+            <a href="#work" class="nav-link">Work</a>
+            <a href="#about" class="nav-link">About</a>
+            <a href="#contact" class="nav-link">Contact</a>
+          </nav>
+
+          <div class="header-actions">
+            <a href="#contact" class="btn btn-primary btn-sm nav-cta magnetic-btn">Work With Me</a>
+            <button
+              type="button"
+              class="mobile-menu-toggle"
+              id="mobile-menu-toggle"
+              aria-expanded="false"
+              aria-controls="mobile-nav-drawer"
+              aria-label="Open navigation menu"
+            >
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <line x1="4" y1="7" x2="20" y2="7"></line>
+                <line x1="4" y1="12" x2="20" y2="12"></line>
+                <line x1="4" y1="17" x2="20" y2="17"></line>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Accessible Mobile Navigation Drawer -->
+      <div class="mobile-nav-backdrop" id="mobile-nav-backdrop" hidden></div>
+      <nav
+        class="mobile-nav-drawer"
+        id="mobile-nav-drawer"
+        aria-label="Mobile navigation"
+        aria-hidden="true"
+      >
+        <div class="mobile-nav-header">
+          <span class="mobile-nav-title">Navigation</span>
+          <button
+            type="button"
+            class="icon-btn"
+            id="mobile-menu-close"
+            aria-label="Close navigation menu"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+        <div class="mobile-nav-links">
+          <a href="#work" class="mobile-nav-link">Work</a>
+          <a href="#about" class="mobile-nav-link">About</a>
+          <a href="#contact" class="mobile-nav-link">Contact</a>
+        </div>
+        <div class="mobile-nav-footer">
+          <a href="#contact" class="btn btn-primary btn-full mobile-nav-cta">Work With Me</a>
+        </div>
+      </nav>
+
+      <main id="main-content">
+        <!-- Section 2: Hero Section -->
+        <section class="hero-section" id="hero" aria-labelledby="hero-heading">
+          <div class="container hero-stage">
+            <div class="hero-copy" data-reveal style="--index: 0">
+              <h1 id="hero-heading" class="hero-title kinetic-target">
+                <span class="hero-line">I'm Abdul Rehman, building</span>
+                <span class="hero-line">low-latency C++ &amp; hardware systems.</span>
+              </h1>
+              <p class="hero-subtitle">
+                Deterministic C++ engines, cache-conscious benchmarks, and fast AI prototypes&mdash;built without runtime bloat.
+              </p>
+              <div class="hero-actions">
+                <a href="#contact" class="btn btn-primary magnetic-btn">Work With Me</a>
+                <a href="#work" class="btn btn-secondary magnetic-btn">Explore Work</a>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 3: Work Section -->
+        <section class="section-block" id="work" aria-labelledby="work-heading">
+          <div class="container">
+            <div class="section-header kinetic-target" data-reveal style="--index: 0">
+              <div>
+                <p class="section-kicker">// SECTION_02 &mdash; PROJECT_ARCHIVE</p>
+                <h2 id="work-heading" class="section-title">Work &amp; Systems Benchmarks</h2>
+              </div>
+
+              <div class="filter-bar glass-surface" role="toolbar" aria-label="Filter projects by discipline">
+                <button type="button" class="filter-btn is-active" data-filter="all" aria-pressed="true">
+                  All
+                </button>
+                <button type="button" class="filter-btn" data-filter="systems" aria-pressed="false">
+                  Systems &amp; C++
+                </button>
+                <button type="button" class="filter-btn" data-filter="fullstack-ai" aria-pressed="false">
+                  Full-Stack &amp; AI
+                </button>
+                <button type="button" class="filter-btn" data-filter="hardware-rtl" aria-pressed="false">
+                  Hardware &amp; RTL
+                </button>
+              </div>
+            </div>
+
+            <div class="projects-grid" id="projects-grid">
+              <!-- Project 1 -->
+              <article class="project-card glass-card tilt-card kinetic-target" data-categories="systems" data-reveal style="--index: 0">
+                <div class="project-card-body">
+                  <div class="project-tag-bar">
+                    <span class="project-id-tag">PROJECT_01 // ORDER_BOOK_IPC</span>
+                    <span class="project-status-pill">STATUS: ONLINE</span>
+                  </div>
+                  <p class="project-meta">
+                    <span>Systems &amp; C++</span>
+                    <span aria-hidden="true">&middot;</span>
+                    <span>C++20</span>
+                    <span aria-hidden="true">&middot;</span>
+                    <span>Python IPC</span>
+                  </p>
+                  <h3 class="project-title">Real-Time Order Matching Engine &amp; IPC Bridge</h3>
+                  <p class="project-summary">
+                    Low-latency C++ order matching engine paired with a live Python market-data IPC bridge and real-time visualization.
+                  </p>
+                  <div class="project-specs">
+                    <span class="spec-item tabular-nums">Price-Time Priority</span>
+                    <span aria-hidden="true">/</span>
+                    <span class="spec-item tabular-nums">Deterministic Matching</span>
+                    <span aria-hidden="true">/</span>
+                    <span class="spec-item tabular-nums">Zero-Allocation Hot Path</span>
+                  </div>
+                </div>
+                <div class="project-actions">
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm inspect-btn"
+                    data-project-id="order-matching"
+                    aria-label="Open architecture file for Real-Time Order Matching Engine"
+                  >
+                    <span class="btn-mono-prefix" aria-hidden="true">&gt;</span>
+                    <span>OPEN_FILE</span>
+                  </button>
+                  <a
+                    href="https://github.com/abdulrehman0x/cpp-foundations"
+                    class="text-link magnetic-btn"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span>Repository</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M7 17L17 7"></path>
+                      <path d="M7 7h10v10"></path>
+                    </svg>
+                  </a>
+                </div>
+              </article>
+
+              <!-- Project 2 -->
+              <article class="project-card glass-card tilt-card kinetic-target" data-categories="systems hardware-rtl" data-reveal style="--index: 1">
+                <div class="project-card-body">
+                  <div class="project-tag-bar">
+                    <span class="project-id-tag">PROJECT_02 // CACHE_LOCALITY_SUITE</span>
+                    <span class="project-status-pill">VERIFIED</span>
+                  </div>
+                  <p class="project-meta">
+                    <span>Systems &amp; C++</span>
+                    <span aria-hidden="true">&middot;</span>
+                    <span>Hardware &amp; RTL</span>
+                    <span aria-hidden="true">&middot;</span>
+                    <span>GCC -O0 / -O3</span>
+                  </p>
+                  <h3 class="project-title">CPU Cache Locality &amp; Compiler Optimization Suite</h3>
+                  <p class="project-summary">
+                    Empirical benchmarking suite comparing row-major vs. column-major matrix traversal under <code>-O0</code> and <code>-O3</code> compiler flags.
+                  </p>
+                  <div class="project-specs">
+                    <span class="spec-item tabular-nums">64B Cache-Line Aware</span>
+                    <span aria-hidden="true">/</span>
+                    <span class="spec-item tabular-nums">Spatial Prefetch</span>
+                    <span aria-hidden="true">/</span>
+                    <span class="spec-item tabular-nums">Cycle Profiling</span>
+                  </div>
+                </div>
+                <div class="project-actions">
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm inspect-btn"
+                    data-project-id="cache-locality"
+                    aria-label="Open architecture file for CPU Cache Locality Suite"
+                  >
+                    <span class="btn-mono-prefix" aria-hidden="true">&gt;</span>
+                    <span>OPEN_FILE</span>
+                  </button>
+                  <a
+                    href="https://github.com/abdulrehman0x/scratchpad"
+                    class="text-link magnetic-btn"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span>Repository</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M7 17L17 7"></path>
+                      <path d="M7 7h10v10"></path>
+                    </svg>
+                  </a>
+                </div>
+              </article>
+
+              <!-- Project 3 -->
+              <article class="project-card glass-card tilt-card kinetic-target" data-categories="fullstack-ai" data-reveal style="--index: 2">
+                <div class="project-card-body">
+                  <div class="project-tag-bar">
+                    <span class="project-id-tag">PROJECT_03 // EDITION_OF_ONE</span>
+                    <span class="project-status-pill">SHIPPED</span>
+                  </div>
+                  <p class="project-meta">
+                    <span>Full-Stack &amp; AI</span>
+                    <span aria-hidden="true">&middot;</span>
+                    <span>FastAPI</span>
+                    <span aria-hidden="true">&middot;</span>
+                    <span>RSS &amp; PDF Pipeline</span>
+                  </p>
+                  <h3 class="project-title">Edition of One — AI Personalized Briefing App</h3>
+                  <p class="project-summary">
+                    Full-stack hackathon sprint build featuring FastAPI, RSS ingestion, and automated PDF export, delivering curated single-edition briefings.
+                  </p>
+                  <div class="project-specs">
+                    <span class="spec-item tabular-nums">FastAPI Service</span>
+                    <span aria-hidden="true">/</span>
+                    <span class="spec-item tabular-nums">RSS Ingestion</span>
+                    <span aria-hidden="true">/</span>
+                    <span class="spec-item tabular-nums">Automated PDF Export</span>
+                  </div>
+                </div>
+                <div class="project-actions">
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm inspect-btn"
+                    data-project-id="edition-of-one"
+                    aria-label="Open architecture file for Edition of One"
+                  >
+                    <span class="btn-mono-prefix" aria-hidden="true">&gt;</span>
+                    <span>OPEN_FILE</span>
+                  </button>
+                  <a
+                    href="https://github.com/abdulrehman0x"
+                    class="text-link magnetic-btn"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span>GitHub</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M7 17L17 7"></path>
+                      <path d="M7 7h10v10"></path>
+                    </svg>
+                  </a>
+                </div>
+              </article>
+
+              <!-- Project 4 -->
+              <article class="project-card glass-card tilt-card kinetic-target" data-categories="systems" data-reveal style="--index: 3">
+                <div class="project-card-body">
+                  <div class="project-tag-bar">
+                    <span class="project-id-tag">PROJECT_04 // FINANCIAL_TRACKER</span>
+                    <span class="project-status-pill">COMPILED</span>
+                  </div>
+                  <p class="project-meta">
+                    <span>Systems &amp; C++</span>
+                    <span aria-hidden="true">&middot;</span>
+                    <span>C++17</span>
+                    <span aria-hidden="true">&middot;</span>
+                    <span>CLI Analytics</span>
+                  </p>
+                  <h3 class="project-title">Warehouse Inventory &amp; Financial Analyzer (<code>Financialtracker.cpp</code>)</h3>
+                  <p class="project-summary">
+                    Standalone C++ audit and daily financial analytics CLI engineered for deterministic file parsing and zero-dependency ledger verification.
+                  </p>
+                  <div class="project-specs">
+                    <span class="spec-item tabular-nums">Deterministic Parsing</span>
+                    <span aria-hidden="true">/</span>
+                    <span class="spec-item tabular-nums">Daily Audit Rollups</span>
+                    <span aria-hidden="true">/</span>
+                    <span class="spec-item tabular-nums">Strict Stream Validation</span>
+                  </div>
+                </div>
+                <div class="project-actions">
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm inspect-btn"
+                    data-project-id="financial-tracker"
+                    aria-label="Open architecture file for Warehouse Inventory and Financial Analyzer"
+                  >
+                    <span class="btn-mono-prefix" aria-hidden="true">&gt;</span>
+                    <span>OPEN_FILE</span>
+                  </button>
+                  <a
+                    href="https://github.com/abdulrehman0x/learncpp"
+                    class="text-link magnetic-btn"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span>Repository</span>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M7 17L17 7"></path>
+                      <path d="M7 7h10v10"></path>
+                    </svg>
+                  </a>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 4: About Section -->
+        <section class="section-block section-bordered" id="about" aria-labelledby="about-heading">
+          <div class="container about-grid">
+            <div class="about-narrative kinetic-target" data-reveal data-parallax-col="left" style="--index: 0">
+              <p class="section-kicker">// SECTION_01 &mdash; SYSTEM_PROFILE</p>
+              <h2 id="about-heading" class="section-title">Grounded in memory, hardware, and fast execution.</h2>
+              <p class="about-paragraph">
+                I'm a Software Engineering student focused on the layer where software meets silicon. Whether I'm profiling L1 cache misses in C++ matrix kernels, wiring low-latency IPC bridges for real-time order books, or exploring RTL and FPGA digital logic, I care about predictable execution and measurable throughput.
+              </p>
+              <p class="about-paragraph">
+                Alongside systems programming, I enjoy rapid hackathon prototyping—shipping end-to-end AI tools like FastAPI ingestion pipelines and automated briefing generators without sacrificing clean architecture.
+              </p>
+              <div class="about-links">
+                <a
+                  href="https://github.com/abdulrehman0x"
+                  class="btn btn-secondary magnetic-btn"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span>GitHub Profile</span>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M7 17L17 7"></path>
+                    <path d="M7 7h10v10"></path>
+                  </svg>
+                </a>
+                <a
+                  href="https://www.linkedin.com/in/abdul-rehman-5525b7429"
+                  class="btn btn-secondary magnetic-btn"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span>LinkedIn Profile</span>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M7 17L17 7"></path>
+                    <path d="M7 7h10v10"></path>
+                  </svg>
+                </a>
+              </div>
+            </div>
+
+            <div class="system-profile-stack" data-parallax-col="right">
+              <div class="modules-grid" aria-label="Core engineering modules">
+                <article class="module-card glass-card tilt-card" data-reveal style="--index: 0">
+                  <div class="module-header">
+                    <span class="module-id">MODULE_01</span>
+                    <span class="module-state">ACTIVE</span>
+                  </div>
+                  <h3 class="module-title">Systems &amp; C++</h3>
+                  <p class="module-desc">Modern C++17/20, flat memory layouts, deterministic CLIs, and lock-free IPC bridges.</p>
+                </article>
+
+                <article class="module-card glass-card tilt-card" data-reveal style="--index: 1">
+                  <div class="module-header">
+                    <span class="module-id">MODULE_02</span>
+                    <span class="module-state">TUNED</span>
+                  </div>
+                  <h3 class="module-title">Cache &amp; Compilers</h3>
+                  <p class="module-desc">64B cache-line alignment, spatial prefetch analysis, and GCC/Clang <code>-O0</code> to <code>-O3</code> profiling.</p>
+                </article>
+
+                <article class="module-card glass-card tilt-card" data-reveal style="--index: 2">
+                  <div class="module-header">
+                    <span class="module-id">MODULE_03</span>
+                    <span class="module-state">LAB</span>
+                  </div>
+                  <h3 class="module-title">Hardware &amp; RTL</h3>
+                  <p class="module-desc">Digital logic exploration, FPGA pipelines, and x86-64 memory hierarchy telemetry.</p>
+                </article>
+
+                <article class="module-card glass-card tilt-card" data-reveal style="--index: 3">
+                  <div class="module-header">
+                    <span class="module-id">MODULE_04</span>
+                    <span class="module-state">READY</span>
+                  </div>
+                  <h3 class="module-title">AI &amp; Tooling</h3>
+                  <p class="module-desc">FastAPI ingestion services, RSS pipelines, automated PDF exports, and zero-bloat JS.</p>
+                </article>
+              </div>
+
+              <div class="diagnostics-panel glass-card" aria-label="System Diagnostics" data-reveal style="--index: 4">
+                <div class="diagnostics-header">
+                  <span class="diagnostics-title">SYSTEM DIAGNOSTICS</span>
+                  <span class="diagnostics-badge">KERNEL_OK</span>
+                </div>
+
+                <div class="diagnostics-list">
+                  <div class="diag-row">
+                    <div class="diag-meta">
+                      <span class="diag-label">C++20 / Systems Kernel</span>
+                      <span class="diag-value tabular-nums" data-diag-value="94">94%</span>
+                    </div>
+                    <div class="diag-bar-track" role="progressbar" aria-valuenow="94" aria-valuemin="0" aria-valuemax="100" aria-label="C++20 and Systems Kernel proficiency">
+                      <div class="diag-bar-fill" data-progress="0.94"></div>
+                    </div>
+                  </div>
+
+                  <div class="diag-row">
+                    <div class="diag-meta">
+                      <span class="diag-label">Cache &amp; Latency Profiling</span>
+                      <span class="diag-value tabular-nums" data-diag-value="91">91%</span>
+                    </div>
+                    <div class="diag-bar-track" role="progressbar" aria-valuenow="91" aria-valuemin="0" aria-valuemax="100" aria-label="Cache and Latency Profiling proficiency">
+                      <div class="diag-bar-fill" data-progress="0.91"></div>
+                    </div>
+                  </div>
+
+                  <div class="diag-row">
+                    <div class="diag-meta">
+                      <span class="diag-label">FastAPI &amp; AI Pipelines</span>
+                      <span class="diag-value tabular-nums" data-diag-value="86">86%</span>
+                    </div>
+                    <div class="diag-bar-track" role="progressbar" aria-valuenow="86" aria-valuemin="0" aria-valuemax="100" aria-label="FastAPI and AI Pipelines proficiency">
+                      <div class="diag-bar-fill" data-progress="0.86"></div>
+                    </div>
+                  </div>
+
+                  <div class="diag-row">
+                    <div class="diag-meta">
+                      <span class="diag-label">RTL / Hardware Logic</span>
+                      <span class="diag-value tabular-nums" data-diag-value="78">78%</span>
+                    </div>
+                    <div class="diag-bar-track" role="progressbar" aria-valuenow="78" aria-valuemin="0" aria-valuemax="100" aria-label="RTL and Hardware Logic proficiency">
+                      <div class="diag-bar-fill" data-progress="0.78"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 5: Contact Section -->
+        <section class="section-block section-bordered" id="contact" aria-labelledby="contact-heading">
+          <div class="container contact-grid">
+            <div class="contact-info kinetic-target" data-reveal data-parallax-col="left" style="--index: 0">
+              <p class="section-kicker">Get In Touch</p>
+              <h2 id="contact-heading" class="section-title">Build something fast and deterministic.</h2>
+              <p class="contact-lead">
+                Open to systems engineering internships, low-latency C++ collaborations, and ambitious hackathon builds. Send an inquiry or copy my direct contact details below.
+              </p>
+
+              <div class="clipboard-panel glass-card" data-reveal style="--index: 1">
+                <div class="clipboard-row">
+                  <div>
+                    <span class="clipboard-label">Direct Email</span>
+                    <span class="clipboard-value" id="email-display">abdulrehmanimran945@gmail.com</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm copy-btn"
+                    data-copy-text="abdulrehmanimran945@gmail.com"
+                    data-copy-label="Copy Email"
+                  >
+                    Copy Email
+                  </button>
+                </div>
+
+                <div class="clipboard-row">
+                  <div>
+                    <span class="clipboard-label">GitHub Handle</span>
+                    <span class="clipboard-value">@abdulrehman0x</span>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm copy-btn"
+                    data-copy-text="abdulrehman0x"
+                    data-copy-label="Copy Handle"
+                  >
+                    Copy Handle
+                  </button>
+                </div>
+              </div>
+
+              <div class="contact-social-links">
+                <a
+                  href="https://github.com/abdulrehman0x"
+                  class="text-link magnetic-btn"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span>github.com/abdulrehman0x</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M7 17L17 7"></path>
+                    <path d="M7 7h10v10"></path>
+                  </svg>
+                </a>
+                <a
+                  href="https://www.linkedin.com/in/abdul-rehman-5525b7429"
+                  class="text-link magnetic-btn"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <span>linkedin.com/in/abdul-rehman-5525b7429</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M7 17L17 7"></path>
+                    <path d="M7 7h10v10"></path>
+                  </svg>
+                </a>
+              </div>
+            </div>
+
+            <form class="contact-form glass-card" id="contact-form" novalidate data-reveal data-parallax-col="right" style="--index: 1">
+              <div class="form-row-two">
+                <div class="form-field">
+                  <label for="contact-name">Name</label>
+                  <input
+                    type="text"
+                    id="contact-name"
+                    name="name"
+                    autocomplete="name"
+                    placeholder="Jane Doe"
+                    required
+                  />
+                  <span class="field-error" id="error-name" role="alert"></span>
+                </div>
+
+                <div class="form-field">
+                  <label for="contact-email">Email</label>
+                  <input
+                    type="email"
+                    id="contact-email"
+                    name="email"
+                    autocomplete="email"
+                    placeholder="jane@engineering.dev"
+                    required
+                  />
+                  <span class="field-error" id="error-email" role="alert"></span>
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label for="contact-topic">Topic</label>
+                <select id="contact-topic" name="topic" required>
+                  <option value="">Select a topic</option>
+                  <option value="Systems & C++ Engineering">Systems &amp; C++ Engineering</option>
+                  <option value="Performance & Benchmarking">Performance &amp; Benchmarking</option>
+                  <option value="Full-Stack & AI Prototype">Full-Stack &amp; AI Prototype</option>
+                  <option value="Internship / Opportunity">Internship / Opportunity</option>
+                </select>
+                <span class="field-error" id="error-topic" role="alert"></span>
+              </div>
+
+              <div class="form-field">
+                <label for="contact-message">Message</label>
+                <textarea
+                  id="contact-message"
+                  name="message"
+                  rows="4"
+                  placeholder="Share your system constraints, timeline, or project goals..."
+                  required
+                ></textarea>
+                <span class="field-error" id="error-message" role="alert"></span>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary magnetic-btn">Send Inquiry</button>
+                <span class="form-note">Instant local validation &amp; clipboard fallback</span>
+              </div>
+
+              <div class="form-confirmation" id="form-confirmation" role="status" aria-live="polite" hidden>
+                <div class="confirmation-header">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                  <strong>Inquiry validated and prepared.</strong>
+                </div>
+                <p class="confirmation-text" id="confirmation-summary"></p>
+                <div class="confirmation-actions">
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm copy-btn"
+                    data-copy-text="abdulrehmanimran945@gmail.com"
+                    data-copy-label="Copy Email Address"
+                  >
+                    Copy Email Address
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    id="copy-formatted-inquiry-btn"
+                  >
+                    Copy Inquiry Text
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <div class="container">
+            <div class="tty-log-strip glass-surface" role="status" aria-live="polite" data-reveal style="--index: 2">
+              <div class="tty-log-head">
+                <span class="tty-dot" aria-hidden="true"></span>
+                <span class="tty-label">tty/abdulrehman &mdash; shutdown.log</span>
+              </div>
+              <div class="tty-log-stream">
+                <span class="tty-timestamp tabular-nums" id="tty-timestamp">[00:00:00]</span>
+                <span class="tty-message" id="tty-log-message">ALL SUBSYSTEMS NOMINAL · AWAITING DIRECT TRANSMISSION</span>
+              </div>
+              <span class="tty-uptime tabular-nums" id="tty-status-code">EXIT_CODE 0</span>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Footer -->
+      <footer class="site-footer">
+        <div class="container footer-inner">
+          <p class="footer-copy">&copy; 2026 Abdul Rehman. Engineered with pure HTML5, CSS3 &amp; Vanilla JS.</p>
+          <div class="footer-links">
+            <a href="https://github.com/abdulrehman0x" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <span aria-hidden="true">&middot;</span>
+            <a href="https://www.linkedin.com/in/abdul-rehman-5525b7429" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Live Shader / Performance HUD -->
+    <div class="hud-control" id="perf-hud" role="region" aria-label="Graphics performance controls">
+      <span class="hud-readout tabular-nums" id="hud-fps-readout">WEBGL // 60FPS</span>
+      <button
+        type="button"
+        class="hud-toggle-btn"
+        id="hud-motion-btn"
+        aria-pressed="false"
+      >
+        Pause Motion
+      </button>
+    </div>
+
+    <!-- Slide-Over Architecture Inspection Drawer -->
+    <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+    <aside
+      class="architecture-drawer glass-drawer"
+      id="architecture-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="drawer-title"
+      aria-hidden="true"
+      tabindex="-1"
+    >
+      <div class="drawer-header">
+        <div>
+          <p class="drawer-kicker" id="drawer-kicker">System Architecture</p>
+          <h2 class="drawer-title" id="drawer-title">Project Architecture</h2>
+        </div>
+        <button
+          type="button"
+          class="icon-btn"
+          id="drawer-close-btn"
+          aria-label="Close architecture drawer"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="drawer-content">
+        <p class="drawer-summary" id="drawer-summary"></p>
+
+        <div class="drawer-section">
+          <h3 class="drawer-section-heading">Architecture &amp; System Notes</h3>
+          <ul class="drawer-notes-list" id="drawer-notes"></ul>
+        </div>
+
+        <div class="drawer-section">
+          <h3 class="drawer-section-heading">Data Flow &amp; Trade-Offs</h3>
+          <p class="drawer-tradeoffs" id="drawer-tradeoffs"></p>
+        </div>
+
+        <div class="drawer-section">
+          <h3 class="drawer-section-heading">Core Stack</h3>
+          <p class="drawer-stack" id="drawer-stack"></p>
+        </div>
+      </div>
+
+      <div class="drawer-footer">
+        <a
+          href="https://github.com/abdulrehman0x"
+          class="btn btn-primary btn-full magnetic-btn"
+          id="drawer-external-link"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span id="drawer-external-label">Open Repository</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 17L17 7"></path>
+            <path d="M7 7h10v10"></path>
+          </svg>
+        </a>
+      </div>
+    </aside>
+  </body>
+</html>
