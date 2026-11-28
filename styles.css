@@ -272,12 +272,18 @@ textarea {
 
 @keyframes fallback-orb-breathe {
   0%, 100% {
-    filter: brightness(1) saturate(1.05);
-    box-shadow: 0 -28px 100px rgba(37, 99, 235, 0.36), inset 0 8px 38px rgba(56, 189, 248, 0.42);
+    filter: brightness(1) saturate(1.02);
+    box-shadow:
+      0 0 85px rgba(203, 213, 225, 0.22),
+      0 -20px 105px rgba(148, 163, 184, 0.20),
+      inset 0 8px 34px rgba(241, 245, 249, 0.28);
   }
   50% {
-    filter: brightness(1.22) saturate(1.25);
-    box-shadow: 0 -38px 130px rgba(56, 189, 248, 0.48), inset 0 12px 52px rgba(129, 140, 248, 0.54);
+    filter: brightness(1.14) saturate(1.08);
+    box-shadow:
+      0 0 110px rgba(226, 232, 240, 0.30),
+      0 -28px 130px rgba(148, 163, 184, 0.30),
+      inset 0 10px 44px rgba(248, 250, 252, 0.36);
   }
 }
 

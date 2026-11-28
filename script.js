@@ -270,6 +270,7 @@
   };
 
   let updateMagneticButtonsFn = null;
+  let invalidateMagneticRectsFn = null;
 
   if (hasFinePointer.matches) {
     window.addEventListener(
@@ -369,19 +370,20 @@
       };
     });
 
-    const invalidateMagneticRects = () => {
+    invalidateMagneticRectsFn = () => {
       for (let i = 0; i < magneticStates.length; i++) {
         magneticStates[i].rect = null;
       }
     };
-    window.addEventListener('scroll', invalidateMagneticRects, { passive: true });
-    window.addEventListener('resize', invalidateMagneticRects, { passive: true });
+    window.addEventListener('scroll', invalidateMagneticRectsFn, { passive: true });
+    window.addEventListener('resize', invalidateMagneticRectsFn, { passive: true });
 
     magneticStates.forEach((state) => {
       state.el.addEventListener('pointerenter', () => {
         state.hovered = true;
         state.active = true;
-        state.rect = state.el.getBoundingClientRect();
+        const rect = state.el.getBoundingClientRect();
+        state.rect = rect.width > 0 && rect.height > 0 ? rect : null;
       });
       state.el.addEventListener('pointerleave', () => {
         state.hovered = false;
@@ -407,10 +409,11 @@
         for (let i = 0; i < magneticStates.length; i++) {
           const state = magneticStates[i];
           if (!state.rect) {
-            state.rect = state.el.getBoundingClientRect();
+            const measured = state.el.getBoundingClientRect();
+            if (measured.width === 0 || measured.height === 0) continue;
+            state.rect = measured;
           }
           const rect = state.rect;
-          if (rect.width === 0 || rect.height === 0) continue;
 
           const pad = state.haloPad;
           const inZone =
@@ -810,6 +813,10 @@
           }, 160);
         }
       });
+
+      if (typeof invalidateMagneticRectsFn === 'function') {
+        requestAnimationFrame(invalidateMagneticRectsFn);
+      }
     });
   });
 
@@ -1381,7 +1388,7 @@
           vec3 N = normalize(vWorldNormal);
           vec3 V = normalize(cameraPosition - vWorldPos);
           float ndotv = max(dot(N, V), 0.0);
-          float fresnel = pow(1.0 - ndotv, 2.7);
+          float fresnel = pow(max(1.0 - ndotv, 0.0001), 2.7);
 
           vec3 u = normalize(vUnitPos);
 
@@ -1395,10 +1402,10 @@
           float microPits    = abs(snoise(u * 24.0));
 
           float largeBowl = smoothstep(0.02, 0.22, largeCraters);
-          float largeRim  = smoothstep(0.28, 0.16, abs(largeCraters - 0.21)) * 0.28;
+          float largeRim  = (1.0 - smoothstep(0.16, 0.28, abs(largeCraters - 0.21))) * 0.28;
           float medBowl   = smoothstep(0.03, 0.19, medCraters);
-          float medRim    = smoothstep(0.24, 0.12, abs(medCraters - 0.18)) * 0.20;
-          float microRim  = smoothstep(0.16, 0.04, microPits) * 0.11;
+          float medRim    = (1.0 - smoothstep(0.12, 0.24, abs(medCraters - 0.18))) * 0.20;
+          float microRim  = (1.0 - smoothstep(0.04, 0.16, microPits)) * 0.11;
 
           vec3 cHighlandBright = vec3(0.86, 0.88, 0.91); // Bright lunar regolith & ejecta rays
           vec3 cHighlandMid    = vec3(0.64, 0.67, 0.71); // Classic ash-gray highlands
@@ -1420,7 +1427,7 @@
           vec3 L = normalize(vec3(0.62, 0.48, 0.64));
           float ndotl = dot(N, L) + reliefHeight * 0.14;
           float lunarDay = smoothstep(-0.16, 0.72, ndotl);
-          float oppositionGlow = mix(0.74, 1.12, pow(ndotv, 0.32));
+          float oppositionGlow = mix(0.74, 1.12, pow(max(ndotv, 0.0001), 0.32));
 
           // Soft cool-blue Earthshine on night limb so lunar detail remains gently visible
           vec3 earthshine = regolith * vec3(0.20, 0.24, 0.32) + vec3(0.03, 0.04, 0.06);
@@ -1476,7 +1483,7 @@
         void main() {
           vec3 N = normalize(vWorldNormal);
           vec3 V = normalize(cameraPosition - vWorldPos);
-          float rim = pow(clamp(dot(-N, V), 0.0, 1.0), 3.4);
+          float rim = pow(max(clamp(dot(-N, V), 0.0, 1.0), 0.0001), 3.4);
           float shimmer = 0.92 + 0.08 * sin(uTime * 0.9);
           vec3 glowColor = mix(vec3(0.38, 0.50, 0.72), vec3(0.84, 0.88, 0.96), rim);
           float alpha = rim * shimmer * 0.20 * uOpacity;
@@ -1687,7 +1694,7 @@
           vec3 col = mix(cBlue, cCyan, smoothstep(0.0, 0.55, vHue));
           col = mix(col, cViolet, smoothstep(0.55, 1.0, vHue));
 
-          float alpha = pow(1.0 - r, 1.55) * (0.42 + 0.58 * vTwinkle);
+          float alpha = pow(max(1.0 - r, 0.0001), 1.55) * (0.42 + 0.58 * vTwinkle);
           gl_FragColor = vec4(col, alpha);
         }
       `
@@ -1874,7 +1881,7 @@
       camera.updateProjectionMatrix();
       const dpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.75);
       renderer.setPixelRatio(dpr);
-      pointUniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, 1.75);
+      starUniforms.uPixelRatio.value = dpr;
       renderer.setSize(window.innerWidth, window.innerHeight, false);
       if (motionState.paused) {
         renderer.render(scene, camera);
