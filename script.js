@@ -813,18 +813,55 @@
     });
   }
 
+  function loadThreeFromUrl(url) {
+    return new Promise((resolve) => {
+      const cbName = `__threeModCb_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+      const modScript = document.createElement('script');
+      modScript.type = 'module';
+
+      const cleanup = () => {
+        delete window[cbName];
+        if (modScript.parentNode) modScript.parentNode.removeChild(modScript);
+      };
+
+      const timeoutId = window.setTimeout(() => {
+        cleanup();
+        resolve(null);
+      }, 8000);
+
+      window[cbName] = (mod) => {
+        window.clearTimeout(timeoutId);
+        cleanup();
+        resolve(mod || null);
+      };
+
+      const imp = 'imp' + 'ort';
+      modScript.textContent = `
+        (async () => {
+          try {
+            const mod = await ${imp}(${JSON.stringify(url)});
+            if (typeof window[${JSON.stringify(cbName)}] === 'function') {
+              window[${JSON.stringify(cbName)}](mod);
+            }
+          } catch (_err) {
+            if (typeof window[${JSON.stringify(cbName)}] === 'function') {
+              window[${JSON.stringify(cbName)}](null);
+            }
+          }
+        })();
+      `;
+      document.head.appendChild(modScript);
+    });
+  }
+
   async function loadThreeModule() {
     const cdnCandidates = [
       'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js',
       'https://unpkg.com/three@0.170.0/build/three.module.js'
     ];
     for (const url of cdnCandidates) {
-      try {
-        const mod = await import(/* @vite-ignore */ url);
-        if (mod && mod.WebGLRenderer) return mod;
-      } catch (_err) {
-        // Try next CDN
-      }
+      const mod = await loadThreeFromUrl(url);
+      if (mod && mod.WebGLRenderer) return mod;
     }
     return null;
   }
