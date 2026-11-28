@@ -29,10 +29,17 @@
   <body>
     <a class="skip-link" href="#main-content">Skip to main content</a>
 
-    <!-- Fixed Full-Viewport Three.js WebGL Layer + Graceful CSS Fallback -->
+    <!-- Fixed Full-Viewport Three.js WebGL Layer + Nonstop Ambient Backdrop -->
     <div class="webgl-backdrop" id="webgl-backdrop" aria-hidden="true">
+      <div class="ambient-aurora ambient-aurora-a"></div>
+      <div class="ambient-aurora ambient-aurora-b"></div>
+      <div class="ambient-aurora ambient-aurora-c"></div>
+      <div class="ambient-grid"></div>
+      <div class="ambient-scan-beam"></div>
       <div class="webgl-css-fallback" id="webgl-css-fallback">
-        <div class="eclipse-fallback-orb"></div>
+        <div class="eclipse-fallback-orb">
+          <div class="eclipse-fallback-ring"></div>
+        </div>
       </div>
       <canvas id="webgl-canvas"></canvas>
     </div>
@@ -117,7 +124,7 @@
         <!-- Section 2: Hero Section -->
         <section class="hero-section" id="hero" aria-labelledby="hero-heading">
           <div class="container hero-stage">
-            <div class="hero-copy" data-reveal style="--index: 0">
+            <div class="hero-copy is-revealed" data-reveal style="--index: 0">
               <h1 id="hero-heading" class="hero-title kinetic-target">
                 <span class="hero-line">I'm Abdul Rehman, building</span>
                 <span class="hero-line">low-latency C++ &amp; hardware systems.</span>

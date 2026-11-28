@@ -1,11 +1,10 @@
 (() => {
   'use strict';
 
-  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const hasFinePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
 
   const motionState = {
-    paused: prefersReducedMotion.matches,
+    paused: false,
     webglReady: false,
     webglPauseFn: null,
     webglResumeFn: null
@@ -96,6 +95,7 @@
   const parallaxCards = document.querySelectorAll('.projects-grid .project-card');
   const borderedSections = document.querySelectorAll('.section-bordered');
   const progressBar = document.getElementById('scroll-progress-bar');
+  const webglFallback = document.getElementById('webgl-css-fallback');
   const kineticTargets = document.querySelectorAll('.kinetic-target');
 
   let scrollProgressTarget = 0;
@@ -139,9 +139,16 @@
       progressBar.style.transform = `scaleX(${scrollProgressTarget.toFixed(4)})`;
     }
 
-    if (webglFallback && !motionState.paused && !prefersReducedMotion.matches) {
+    if (webglFallback && !motionState.paused) {
       webglFallback.style.setProperty('--orb-spin', `${(scrollProgressTarget * 360).toFixed(1)}deg`);
     }
+
+    document.querySelectorAll('[data-reveal]:not(.is-revealed)').forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight * 1.05) {
+        el.classList.add('is-revealed');
+      }
+    });
 
     updateActiveNavLink();
   }
@@ -156,11 +163,10 @@
     },
     { passive: true }
   );
-  updateScrollMetrics();
 
   // Staggered IntersectionObserver Reveal
   const revealElements = document.querySelectorAll('[data-reveal]');
-  if ('IntersectionObserver' in window && !prefersReducedMotion.matches) {
+  if ('IntersectionObserver' in window) {
     const revealObserver = new IntersectionObserver(
       (entries, observer) => {
         entries.forEach((entry) => {
@@ -170,15 +176,23 @@
           }
         });
       },
-      { threshold: 0.1, rootMargin: '0px 0px -24px 0px' }
+      { threshold: 0.05, rootMargin: '0px 0px 40px 0px' }
     );
-    revealElements.forEach((el) => revealObserver.observe(el));
+    revealElements.forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight * 1.05) {
+        el.classList.add('is-revealed');
+      } else {
+        revealObserver.observe(el);
+      }
+    });
   } else {
     revealElements.forEach((el) => el.classList.add('is-revealed'));
   }
+  updateScrollMetrics();
 
   // Bidirectional Section Divider Laser Scanline Sweep
-  if ('IntersectionObserver' in window && !prefersReducedMotion.matches) {
+  if ('IntersectionObserver' in window) {
     const sectionObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -221,7 +235,7 @@
     window.requestAnimationFrame(step);
   }
 
-  if ('IntersectionObserver' in window && !prefersReducedMotion.matches) {
+  if ('IntersectionObserver' in window) {
     const diagObserver = new IntersectionObserver(
       (entries, observer) => {
         entries.forEach((entry) => {
@@ -255,7 +269,9 @@
     active: false
   };
 
-  if (hasFinePointer.matches && !prefersReducedMotion.matches) {
+  let updateMagneticButtonsFn = null;
+
+  if (hasFinePointer.matches) {
     window.addEventListener(
       'pointermove',
       (event) => {
@@ -278,8 +294,8 @@
       if (cursorHalo) cursorHalo.classList.remove('is-visible');
     });
 
-    // Tactile 3D perspective tilt capped at 4deg + per-card spotlight
-    document.querySelectorAll('.tilt-card').forEach((card) => {
+    // Tactile 3D perspective tilt on non-project cards (e.g., About modules) + spotlight
+    document.querySelectorAll('.tilt-card:not(.project-card)').forEach((card) => {
       card.addEventListener('pointermove', (event) => {
         if (motionState.paused) return;
         const rect = card.getBoundingClientRect();
@@ -291,8 +307,8 @@
         card.style.setProperty('--spot-x', `${relX.toFixed(1)}px`);
         card.style.setProperty('--spot-y', `${relY.toFixed(1)}px`);
 
-        const rotateY = (px - 0.5) * 8; // max +/- 4deg
-        const rotateX = (0.5 - py) * 8; // max +/- 4deg
+        const rotateY = (px - 0.5) * 8;
+        const rotateX = (0.5 - py) * 8;
         card.style.transform = `perspective(960px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translate3d(0, 0, 0)`;
       });
 
@@ -301,101 +317,403 @@
       });
     });
 
-    // Magnetic Buttons within 40px radius
-    document.querySelectorAll('.magnetic-btn').forEach((btn) => {
-      btn.addEventListener('pointermove', (event) => {
-        if (motionState.paused) return;
-        const rect = btn.getBoundingClientRect();
-        const centerX = rect.left + rect.width * 0.5;
-        const centerY = rect.top + rect.height * 0.5;
-        const offsetX = event.clientX - centerX;
-        const offsetY = event.clientY - centerY;
-        const dist = Math.hypot(offsetX, offsetY);
-        const radius = Math.max(rect.width, rect.height) * 0.5 + 40;
+    // Spring-damped Magnetic Hover across all interactive buttons & links (cached rects, zero idle writes)
+    const magneticNodes = Array.from(
+      document.querySelectorAll('button, .btn, .text-link, .magnetic-btn, .nav-link')
+    );
 
-        if (dist <= radius) {
-          const pull = 0.24;
-          const tx = Math.max(-10, Math.min(10, offsetX * pull));
-          const ty = Math.max(-7, Math.min(7, offsetY * pull));
-          btn.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0)`;
-        }
+    const magneticStates = magneticNodes.map((el) => {
+      const isFull = el.classList.contains('btn-full');
+      const isCompact =
+        el.classList.contains('filter-btn') ||
+        el.classList.contains('hud-toggle-btn') ||
+        el.classList.contains('icon-btn') ||
+        el.classList.contains('mobile-menu-toggle');
+      const isLink = el.classList.contains('text-link') || el.classList.contains('nav-link');
+
+      let maxX = 10;
+      let maxY = 7.5;
+      let pull = 0.3;
+      let haloPad = 32;
+
+      if (isFull) {
+        maxX = 5;
+        maxY = 4.5;
+        pull = 0.16;
+        haloPad = 18;
+      } else if (isCompact) {
+        maxX = 6.5;
+        maxY = 5.5;
+        pull = 0.28;
+        haloPad = 24;
+      } else if (isLink) {
+        maxX = 6;
+        maxY = 4.5;
+        pull = 0.24;
+        haloPad = 20;
+      }
+
+      return {
+        el,
+        rect: null,
+        hovered: false,
+        active: false,
+        maxX,
+        maxY,
+        pull,
+        haloPad,
+        targetX: 0,
+        targetY: 0,
+        x: 0,
+        y: 0
+      };
+    });
+
+    const invalidateMagneticRects = () => {
+      for (let i = 0; i < magneticStates.length; i++) {
+        magneticStates[i].rect = null;
+      }
+    };
+    window.addEventListener('scroll', invalidateMagneticRects, { passive: true });
+    window.addEventListener('resize', invalidateMagneticRects, { passive: true });
+
+    magneticStates.forEach((state) => {
+      state.el.addEventListener('pointerenter', () => {
+        state.hovered = true;
+        state.active = true;
+        state.rect = state.el.getBoundingClientRect();
       });
-
-      btn.addEventListener('pointerleave', () => {
-        btn.style.transform = '';
+      state.el.addEventListener('pointerleave', () => {
+        state.hovered = false;
+        state.targetX = 0;
+        state.targetY = 0;
       });
     });
+
+    window.addEventListener(
+      'pointermove',
+      (event) => {
+        if (motionState.paused) {
+          for (let i = 0; i < magneticStates.length; i++) {
+            magneticStates[i].targetX = 0;
+            magneticStates[i].targetY = 0;
+          }
+          return;
+        }
+
+        const mx = event.clientX;
+        const my = event.clientY;
+
+        for (let i = 0; i < magneticStates.length; i++) {
+          const state = magneticStates[i];
+          if (!state.rect) {
+            state.rect = state.el.getBoundingClientRect();
+          }
+          const rect = state.rect;
+          if (rect.width === 0 || rect.height === 0) continue;
+
+          const pad = state.haloPad;
+          const inZone =
+            state.hovered ||
+            (mx >= rect.left - pad &&
+              mx <= rect.right + pad &&
+              my >= rect.top - pad &&
+              my <= rect.bottom + pad);
+
+          if (!inZone) {
+            state.targetX = 0;
+            state.targetY = 0;
+            continue;
+          }
+
+          state.active = true;
+          const cx = rect.left + rect.width * 0.5;
+          const cy = rect.top + rect.height * 0.5;
+          const dx = mx - cx;
+          const dy = my - cy;
+
+          if (state.hovered) {
+            state.targetX = Math.max(-state.maxX, Math.min(state.maxX, dx * state.pull));
+            state.targetY = Math.max(-state.maxY, Math.min(state.maxY, dy * state.pull));
+          } else {
+            const distToBoxX = Math.max(0, rect.left - mx, mx - rect.right);
+            const distToBoxY = Math.max(0, rect.top - my, my - rect.bottom);
+            const edgeDist = Math.hypot(distToBoxX, distToBoxY);
+            const falloff = Math.max(0, 1 - edgeDist / pad) * 0.55;
+            state.targetX = Math.max(-state.maxX, Math.min(state.maxX, dx * state.pull * falloff));
+            state.targetY = Math.max(-state.maxY, Math.min(state.maxY, dy * state.pull * falloff));
+          }
+        }
+      },
+      { passive: true }
+    );
+
+    window.addEventListener('pointerleave', () => {
+      for (let i = 0; i < magneticStates.length; i++) {
+        magneticStates[i].hovered = false;
+        magneticStates[i].targetX = 0;
+        magneticStates[i].targetY = 0;
+      }
+    });
+
+    updateMagneticButtonsFn = function updateMagneticButtons(dt) {
+      const btnLerp = 1 - Math.exp(-15 * dt);
+      for (let i = 0; i < magneticStates.length; i++) {
+        const state = magneticStates[i];
+        if (!state.active) continue;
+
+        state.x += (state.targetX - state.x) * btnLerp;
+        state.y += (state.targetY - state.y) * btnLerp;
+
+        if (Math.abs(state.x) > 0.03 || Math.abs(state.y) > 0.03) {
+          state.el.style.transform = `translate3d(${state.x.toFixed(2)}px, ${state.y.toFixed(2)}px, 0)`;
+        } else {
+          if (state.el.style.transform) state.el.style.transform = '';
+          if (!state.hovered && state.targetX === 0 && state.targetY === 0) {
+            state.x = 0;
+            state.y = 0;
+            state.active = false;
+          }
+        }
+      }
+    };
   }
 
-  // Lag-damped halo, scroll-scrubbed parallax & velocity skew loop
-  let domAnimFrameId = 0;
-  function updateDomMotion() {
-    if (!motionState.paused && !prefersReducedMotion.matches) {
-      // Smooth scroll position & decay velocity
-      smoothedScrollY += (window.scrollY - smoothedScrollY) * 0.14;
-      scrollVelocityRaw *= 0.86;
-      scrollVelocitySmoothed += (scrollVelocityRaw - scrollVelocitySmoothed) * 0.16;
-      const skewDeg = Math.max(-1.6, Math.min(1.6, scrollVelocitySmoothed * 0.045));
+  // Per-card Magnetic Parallax State for Work Project Cards
+  const workSectionEl = document.getElementById('work');
+  const workCardStates = Array.from(parallaxCards).map((card, index) => ({
+    el: card,
+    index,
+    hovered: false,
+    targetMagX: 0,
+    targetMagY: 0,
+    magX: 0,
+    magY: 0,
+    targetRotX: 0,
+    targetRotY: 0,
+    rotX: 0,
+    rotY: 0,
+    targetInnerX: 0,
+    targetInnerY: 0,
+    innerX: 0,
+    innerY: 0,
+    scrollShiftY: 0
+  }));
 
-      if (Math.abs(skewDeg) > 0.02) {
+  if (hasFinePointer.matches) {
+    workCardStates.forEach((state) => {
+      state.el.addEventListener('pointerenter', () => {
+        state.hovered = true;
+      });
+      state.el.addEventListener('pointerleave', () => {
+        state.hovered = false;
+        state.targetMagX = 0;
+        state.targetMagY = 0;
+        state.targetRotX = 0;
+        state.targetRotY = 0;
+        state.targetInnerX = 0;
+        state.targetInnerY = 0;
+      });
+    });
+
+    window.addEventListener(
+      'pointermove',
+      (event) => {
+        if (motionState.paused) return;
+        const workRect = workSectionEl ? workSectionEl.getBoundingClientRect() : null;
+        const pointerNearWork =
+          workRect &&
+          event.clientY >= workRect.top - 120 &&
+          event.clientY <= workRect.bottom + 120;
+
+        for (let i = 0; i < workCardStates.length; i++) {
+          const state = workCardStates[i];
+          if (state.el.classList.contains('is-hidden')) continue;
+          if (!pointerNearWork && !state.hovered) {
+            state.targetMagX = 0;
+            state.targetMagY = 0;
+            state.targetRotX = 0;
+            state.targetRotY = 0;
+            state.targetInnerX = 0;
+            state.targetInnerY = 0;
+            continue;
+          }
+
+          const rect = state.el.getBoundingClientRect();
+          const cx = rect.left + rect.width * 0.5;
+          const cy = rect.top + rect.height * 0.5;
+          const dx = event.clientX - cx;
+          const dy = event.clientY - cy;
+
+          if (state.hovered) {
+            const relX = event.clientX - rect.left;
+            const relY = event.clientY - rect.top;
+            const nx = Math.max(-1, Math.min(1, (relX / rect.width - 0.5) * 2));
+            const ny = Math.max(-1, Math.min(1, (relY / rect.height - 0.5) * 2));
+
+            state.el.style.setProperty('--spot-x', `${relX.toFixed(1)}px`);
+            state.el.style.setProperty('--spot-y', `${relY.toFixed(1)}px`);
+
+            state.targetMagX = nx * 8.5;
+            state.targetMagY = ny * 7.5;
+            state.targetRotY = nx * 3.6;
+            state.targetRotX = -ny * 3.6;
+            state.targetInnerX = nx * 4.5;
+            state.targetInnerY = ny * 4.0;
+          } else {
+            const maxRange = Math.max(rect.width, rect.height) * 1.35;
+            const dist = Math.hypot(dx, dy);
+            const falloff = Math.max(0, 1 - dist / maxRange);
+            const dirX = dist > 1 ? dx / dist : 0;
+            const dirY = dist > 1 ? dy / dist : 0;
+
+            state.targetMagX = dirX * falloff * 5.0;
+            state.targetMagY = dirY * falloff * 4.5;
+            state.targetRotY = dirX * falloff * 1.4;
+            state.targetRotX = -dirY * falloff * 1.4;
+            state.targetInnerX = dirX * falloff * 2.0;
+            state.targetInnerY = dirY * falloff * 1.8;
+          }
+        }
+      },
+      { passive: true }
+    );
+  }
+
+  const colShifts = new Float32Array(parallaxCols.length);
+
+  // Frame-rate-independent, zero-reflow DOM animation loop (batched reads before writes)
+  let domAnimFrameId = 0;
+  let lastDomTs = performance.now();
+  function updateDomMotion(nowTs) {
+    const dt = Math.min(0.033, Math.max(0.001, (nowTs - lastDomTs) / 1000));
+    lastDomTs = nowTs;
+
+    if (!motionState.paused) {
+      const scrollLerp = 1 - Math.exp(-10.5 * dt);
+      const magLerp = 1 - Math.exp(-11.0 * dt);
+      const haloLerp = 1 - Math.exp(-9.0 * dt);
+      const velDecay = Math.exp(-9.5 * dt);
+
+      // 1) Batched DOM Reads
+      const vh = window.innerHeight || 800;
+      const allowScrollParallax = window.innerWidth > 900;
+
+      if (allowScrollParallax) {
+        for (let i = 0; i < workCardStates.length; i++) {
+          const state = workCardStates[i];
+          if (state.el.classList.contains('is-hidden')) {
+            state.scrollShiftY = 0;
+            continue;
+          }
+          const rect = state.el.getBoundingClientRect();
+          if (rect.bottom >= -140 && rect.top <= vh + 140) {
+            const centerNorm = (rect.top + rect.height * 0.5 - vh * 0.5) / vh;
+            const dir = state.index % 2 === 0 ? -1 : 1;
+            state.scrollShiftY = Math.max(-12, Math.min(12, centerNorm * 16 * dir));
+          }
+        }
+
+        for (let i = 0; i < parallaxCols.length; i++) {
+          const col = parallaxCols[i];
+          const rect = col.getBoundingClientRect();
+          if (rect.bottom >= -120 && rect.top <= vh + 120) {
+            const centerNorm = (rect.top + rect.height * 0.5 - vh * 0.5) / vh;
+            const side = col.getAttribute('data-parallax-col') === 'left' ? -1 : 1;
+            colShifts[i] = Math.max(-14, Math.min(14, centerNorm * 18 * side));
+          } else {
+            colShifts[i] = 999; // sentinel: out of range
+          }
+        }
+      }
+
+      // 2) Smooth Physics Update + Batched DOM Writes
+      if (typeof updateMagneticButtonsFn === 'function') {
+        updateMagneticButtonsFn(dt);
+      }
+
+      smoothedScrollY += (window.scrollY - smoothedScrollY) * scrollLerp;
+      scrollVelocityRaw *= velDecay;
+      scrollVelocitySmoothed += (scrollVelocityRaw - scrollVelocitySmoothed) * scrollLerp;
+      const skewDeg = Math.max(-1.4, Math.min(1.4, scrollVelocitySmoothed * 0.04));
+
+      if (Math.abs(skewDeg) > 0.025) {
         const skewStr = `skewY(${skewDeg.toFixed(2)}deg)`;
-        kineticTargets.forEach((el) => {
-          if (el.classList.contains('is-revealed') && !el.matches(':hover')) {
+        for (let i = 0; i < kineticTargets.length; i++) {
+          const el = kineticTargets[i];
+          if (el.classList.contains('is-revealed') && !el.classList.contains('project-card')) {
             el.style.transform = skewStr;
           }
-        });
+        }
       } else {
-        kineticTargets.forEach((el) => {
-          if (el.style.transform && el.style.transform.startsWith('skewY')) {
+        for (let i = 0; i < kineticTargets.length; i++) {
+          const el = kineticTargets[i];
+          if (!el.classList.contains('project-card') && el.style.transform) {
             el.style.transform = '';
           }
-        });
+        }
       }
 
-      // Hero scroll-scrubbed exit choreography
       if (heroCopyEl) {
-        const heroSpan = Math.max(window.innerHeight * 0.72, 360);
+        const heroSpan = Math.max(vh * 0.72, 360);
         const heroT = Math.min(1, Math.max(0, smoothedScrollY / heroSpan));
-        heroCopyEl.style.setProperty('--hero-offset', `${(-heroT * 38).toFixed(2)}px`);
-        heroCopyEl.style.setProperty('--hero-scale', (1 - heroT * 0.045).toFixed(4));
-        heroCopyEl.style.setProperty('--hero-opacity', (1 - heroT * 0.68).toFixed(3));
+        heroCopyEl.style.setProperty('--hero-offset', `${(-heroT * 36).toFixed(2)}px`);
+        heroCopyEl.style.setProperty('--hero-scale', (1 - heroT * 0.04).toFixed(4));
+        heroCopyEl.style.setProperty('--hero-opacity', Math.max(0.45, 1 - heroT * 0.55).toFixed(3));
       }
 
-      // Continuous viewport-centered depth parallax on desktop
-      const vh = window.innerHeight || 800;
-      const allowParallax = window.innerWidth > 900;
+      for (let i = 0; i < workCardStates.length; i++) {
+        const state = workCardStates[i];
+        const card = state.el;
+        if (card.classList.contains('is-hidden')) continue;
 
-      if (allowParallax) {
-        parallaxCards.forEach((card, idx) => {
-          if (card.classList.contains('is-hidden')) return;
-          const rect = card.getBoundingClientRect();
-          if (rect.bottom < -120 || rect.top > vh + 120) return;
-          const centerNorm = (rect.top + rect.height * 0.5 - vh * 0.5) / vh;
-          const dir = idx % 2 === 0 ? -1 : 1;
-          const shift = Math.max(-12, Math.min(12, centerNorm * 16 * dir));
-          card.style.translate = `0 ${shift.toFixed(2)}px`;
-        });
+        state.magX += (state.targetMagX - state.magX) * magLerp;
+        state.magY += (state.targetMagY - state.magY) * magLerp;
+        state.rotX += (state.targetRotX - state.rotX) * magLerp;
+        state.rotY += (state.targetRotY - state.rotY) * magLerp;
+        state.innerX += (state.targetInnerX - state.innerX) * magLerp;
+        state.innerY += (state.targetInnerY - state.innerY) * magLerp;
 
-        parallaxCols.forEach((col) => {
-          const rect = col.getBoundingClientRect();
-          if (rect.bottom < -120 || rect.top > vh + 120) return;
-          const centerNorm = (rect.top + rect.height * 0.5 - vh * 0.5) / vh;
-          const side = col.getAttribute('data-parallax-col') === 'left' ? -1 : 1;
-          const shift = Math.max(-14, Math.min(14, centerNorm * 18 * side));
-          col.style.translate = `0 ${shift.toFixed(2)}px`;
-        });
+        const totalY = state.scrollShiftY + state.magY;
+        if (Math.abs(state.magX) > 0.02 || Math.abs(totalY) > 0.02) {
+          card.style.translate = `${state.magX.toFixed(2)}px ${totalY.toFixed(2)}px`;
+        } else if (card.style.translate) {
+          card.style.translate = '';
+        }
+
+        if (card.classList.contains('is-revealed')) {
+          const cardSkew = Math.abs(skewDeg) > 0.025 && !state.hovered ? skewDeg : 0;
+          if (Math.abs(state.rotX) > 0.02 || Math.abs(state.rotY) > 0.02 || Math.abs(cardSkew) > 0.02) {
+            card.style.transform = `perspective(960px) rotateX(${state.rotX.toFixed(2)}deg) rotateY(${state.rotY.toFixed(2)}deg) skewY(${cardSkew.toFixed(2)}deg)`;
+          } else if (card.style.transform) {
+            card.style.transform = '';
+          }
+
+          if (Math.abs(state.innerX) > 0.02 || Math.abs(state.innerY) > 0.02) {
+            card.style.setProperty('--inner-x', `${state.innerX.toFixed(2)}px`);
+            card.style.setProperty('--inner-y', `${state.innerY.toFixed(2)}px`);
+          } else if (card.style.getPropertyValue('--inner-x')) {
+            card.style.removeProperty('--inner-x');
+            card.style.removeProperty('--inner-y');
+          }
+        }
+      }
+
+      if (allowScrollParallax) {
+        for (let i = 0; i < parallaxCols.length; i++) {
+          if (colShifts[i] !== 999) {
+            parallaxCols[i].style.translate = `0 ${colShifts[i].toFixed(2)}px`;
+          }
+        }
       } else {
-        parallaxCards.forEach((card) => {
-          if (card.style.translate) card.style.translate = '';
-        });
-        parallaxCols.forEach((col) => {
-          if (col.style.translate) col.style.translate = '';
-        });
+        for (let i = 0; i < parallaxCols.length; i++) {
+          if (parallaxCols[i].style.translate) parallaxCols[i].style.translate = '';
+        }
       }
 
       if (cursorHalo && pointerState.active) {
-        pointerState.haloX += (pointerState.x - pointerState.haloX) * 0.12;
-        pointerState.haloY += (pointerState.y - pointerState.haloY) * 0.12;
+        pointerState.haloX += (pointerState.x - pointerState.haloX) * haloLerp;
+        pointerState.haloY += (pointerState.y - pointerState.haloY) * haloLerp;
         cursorHalo.style.transform = `translate3d(${(pointerState.haloX - 220).toFixed(1)}px, ${(pointerState.haloY - 220).toFixed(1)}px, 0)`;
       }
     }
@@ -777,7 +1095,7 @@
   if (ttyTimestampEl && ttyMessageEl) {
     ttyTimestampEl.textContent = formatTtyTime();
     window.setInterval(() => {
-      if (motionState.paused || prefersReducedMotion.matches || document.hidden) return;
+      if (motionState.paused || document.hidden) return;
       ttyIdleIndex = (ttyIdleIndex + 1) % TTY_IDLE_MESSAGES.length;
       pushTtyLog(TTY_IDLE_MESSAGES[ttyIdleIndex], 'EXIT_CODE 0');
     }, 5200);
@@ -789,9 +1107,9 @@
   const hudFpsReadout = document.getElementById('hud-fps-readout');
   const hudMotionBtn = document.getElementById('hud-motion-btn');
   const webglCanvas = document.getElementById('webgl-canvas');
-  const webglFallback = document.getElementById('webgl-css-fallback');
 
   function updateHudButtonUI() {
+    document.body.classList.toggle('motion-paused', motionState.paused);
     if (!hudMotionBtn) return;
     hudMotionBtn.textContent = motionState.paused ? 'Resume Motion' : 'Pause Motion';
     hudMotionBtn.setAttribute('aria-pressed', String(motionState.paused));
@@ -916,7 +1234,7 @@
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.75));
     renderer.setSize(window.innerWidth, window.innerHeight, false);
 
     const scene = new THREE.Scene();
@@ -995,17 +1313,20 @@
 
       vec3 displaceOrb(vec3 pos, float t, float freq, float amp, vec2 pointerVel, float scrollImpulse) {
         vec3 nPos = normalize(pos);
-        float ripple = fbm(nPos * freq + vec3(t * 0.24, -t * 0.18, t * 0.15));
-        float secondary = snoise(nPos * (freq * 1.85) - vec3(t * 0.35, t * 0.22, 0.0));
-        float pointerWave = sin(dot(nPos.xy, pointerVel) * 4.5 + t * 2.5) * 0.035 * clamp(length(pointerVel), 0.0, 1.0);
-        float scrollWave = sin(nPos.y * 6.0 - t * 3.0) * scrollImpulse * 0.045;
-        float disp = (ripple * 0.7 + secondary * 0.3) * amp + pointerWave + scrollWave;
-        return pos + nPos * disp;
+        float pointerWave = sin(dot(nPos.xy, pointerVel) * 4.5 + t * 2.8) * 0.008 * clamp(length(pointerVel), 0.0, 1.0);
+        float scrollWave = sin(nPos.y * 6.0 - t * 3.0) * scrollImpulse * 0.01;
+        vec3 oblate = vec3(pos.x * 1.006, pos.y * 0.992, pos.z * 1.006);
+        return oblate + nPos * (pointerWave + scrollWave);
       }
     `;
 
-    // 1) Central High-Subdivision Iridescent Chromatic Eclipse Orb
-    const orbGeometry = new THREE.SphereGeometry(2.2, 128, 128);
+    // 1) Central Procedural Moon (Optimized 96x96 Sphere + Soft Moonlight Halo)
+    const planetRig = new THREE.Group();
+    planetRig.rotation.x = 0.22;
+    planetRig.rotation.z = -0.12;
+    rootGroup.add(planetRig);
+
+    const orbGeometry = new THREE.SphereGeometry(1.92, 96, 96);
     const orbUniforms = {
       uTime: { value: 0 },
       uNoiseFreq: { value: 1.35 },
@@ -1030,29 +1351,16 @@
 
         varying vec3 vWorldPos;
         varying vec3 vWorldNormal;
-        varying vec3 vLocalPos;
-        varying float vNoiseVal;
+        varying vec3 vUnitPos;
 
         ${GLSL_NOISE}
 
         void main() {
           vec3 displaced = displaceOrb(position, uTime, uNoiseFreq, uNoiseAmp, uPointerVel, uScrollImpulse);
-
-          // Approximate perturbed normal using orthogonal tangent basis
-          vec3 upVec = abs(normal.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
-          vec3 tangent = normalize(cross(upVec, normal));
-          vec3 bitangent = cross(normal, tangent);
-          float eps = 0.04;
-          vec3 pT = displaceOrb(position + tangent * eps, uTime, uNoiseFreq, uNoiseAmp, uPointerVel, uScrollImpulse);
-          vec3 pB = displaceOrb(position + bitangent * eps, uTime, uNoiseFreq, uNoiseAmp, uPointerVel, uScrollImpulse);
-          vec3 perturbedNormal = normalize(cross(pT - displaced, pB - displaced));
-          if (dot(perturbedNormal, normal) < 0.0) perturbedNormal = -perturbedNormal;
-
-          vLocalPos = displaced;
-          vNoiseVal = fbm(normalize(position) * uNoiseFreq + vec3(uTime * 0.24));
+          vUnitPos = normalize(position);
           vec4 worldPosition = modelMatrix * vec4(displaced, 1.0);
           vWorldPos = worldPosition.xyz;
-          vWorldNormal = normalize(mat3(modelMatrix) * perturbedNormal);
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
 
           gl_Position = projectionMatrix * viewMatrix * worldPosition;
         }
@@ -1065,65 +1373,70 @@
 
         varying vec3 vWorldPos;
         varying vec3 vWorldNormal;
-        varying vec3 vLocalPos;
-        varying float vNoiseVal;
+        varying vec3 vUnitPos;
 
-        // Thin-film spectral dispersion curve
-        vec3 thinFilmSpectrum(float cosTheta, float phase) {
-          float opticalPath = 2.6 * cosTheta + phase;
-          vec3 cBlue   = vec3(0.145, 0.388, 0.922); // #2563EB
-          vec3 cCyan   = vec3(0.220, 0.741, 0.973); // #38BDF8
-          vec3 cViolet = vec3(0.506, 0.549, 0.973); // #818CF8
-          vec3 cGold   = vec3(0.980, 0.880, 0.620); // subtle pearlescent gold
-          vec3 cMag    = vec3(0.880, 0.480, 0.950); // subtle pearlescent magenta
-
-          float wave = fract(opticalPath * 0.55 + vNoiseVal * 0.45);
-          vec3 spectral = mix(cBlue, cCyan, smoothstep(0.0, 0.32, wave));
-          spectral = mix(spectral, cViolet, smoothstep(0.28, 0.62, wave));
-          spectral = mix(spectral, cMag, smoothstep(0.58, 0.82, wave) * 0.65);
-          spectral = mix(spectral, cGold, smoothstep(0.78, 1.0, wave) * 0.45);
-          return spectral;
-        }
+        ${GLSL_NOISE}
 
         void main() {
           vec3 N = normalize(vWorldNormal);
           vec3 V = normalize(cameraPosition - vWorldPos);
           float ndotv = max(dot(N, V), 0.0);
-          float fresnel = pow(1.0 - ndotv, 2.8);
+          float fresnel = pow(1.0 - ndotv, 2.7);
 
-          // Eclipse bottom shadow falloff into #0C0C0C darkness while upper crown illuminates
-          float crownMask = smoothstep(-0.42, 0.78, N.y + vNoiseVal * 0.14);
-          float eclipseFactor = mix(1.0, crownMask, uEclipseStrength);
+          vec3 u = normalize(vUnitPos);
 
-          // Specular crown highlight
-          vec3 L = normalize(vec3(0.35, 0.92, 0.55));
-          vec3 H = normalize(L + V);
-          float spec = pow(max(dot(N, H), 0.0), 42.0);
-          float broadSpec = pow(max(dot(N, H), 0.0), 10.0);
+          // Lunar maria (basaltic dark seas) vs bright anorthosite highlands
+          float macroBasin   = fbm(u * 1.95 + vec3(0.35, -0.25, 0.85));
+          float highlandDust = fbm(u * 5.4 + vec3(macroBasin * 0.45));
 
-          vec3 obsidianCore = vec3(0.0196, 0.0196, 0.0314); // #050508
-          vec3 darkBg       = vec3(0.047, 0.047, 0.047);    // #0C0C0C
+          // Multi-scale lunar impact craters & bright ejecta rims
+          float largeCraters = abs(snoise(u * 6.2 + vec3(0.9, 0.2, -0.4)));
+          float medCraters   = abs(snoise(u * 13.5 + vec3(-0.6, 0.8, 0.3)));
+          float microPits    = abs(snoise(u * 24.0));
 
-          vec3 iridescence = thinFilmSpectrum(ndotv, uTime * 0.12 + vLocalPos.y * 0.35);
+          float largeBowl = smoothstep(0.02, 0.22, largeCraters);
+          float largeRim  = smoothstep(0.28, 0.16, abs(largeCraters - 0.21)) * 0.28;
+          float medBowl   = smoothstep(0.03, 0.19, medCraters);
+          float medRim    = smoothstep(0.24, 0.12, abs(medCraters - 0.18)) * 0.20;
+          float microRim  = smoothstep(0.16, 0.04, microPits) * 0.11;
 
-          // Flowing plasma ribbons across upper hemisphere & rim
-          float ribbon = smoothstep(0.05, 0.65, sin(vLocalPos.x * 2.1 + vLocalPos.y * 1.7 + vNoiseVal * 4.2 + uTime * 0.35) * 0.5 + 0.5);
-          vec3 rimGlow = iridescence * (fresnel * 1.35 + broadSpec * 0.35);
-          vec3 ribbonColor = iridescence * ribbon * 0.42;
+          vec3 cHighlandBright = vec3(0.86, 0.88, 0.91); // Bright lunar regolith & ejecta rays
+          vec3 cHighlandMid    = vec3(0.64, 0.67, 0.71); // Classic ash-gray highlands
+          vec3 cMariaSlate     = vec3(0.36, 0.39, 0.44); // Smooth basaltic lunar maria
+          vec3 cMariaDeep      = vec3(0.24, 0.26, 0.31); // Deep mare basins
 
-          vec3 litSurface = obsidianCore + (rimGlow + ribbonColor) * (0.25 + 0.95 * eclipseFactor);
-          litSurface += vec3(0.86, 0.93, 1.0) * spec * (0.45 * eclipseFactor);
+          float mariaMask = smoothstep(-0.08, 0.36, macroBasin + highlandDust * 0.18);
+          vec3 regolith = mix(cHighlandMid, cHighlandBright, smoothstep(-0.10, 0.45, highlandDust));
+          regolith = mix(regolith, cMariaSlate, mariaMask * 0.84);
+          regolith = mix(regolith, cMariaDeep, smoothstep(0.24, 0.55, macroBasin) * 0.65);
 
-          // Pulsing Electric Blue core state during About section
-          vec3 coreElectric = vec3(0.145, 0.388, 0.922) * (0.55 + 0.45 * sin(uTime * 2.2)) * fresnel * 1.8;
-          litSurface = mix(litSurface, obsidianCore + coreElectric + vec3(0.22, 0.74, 0.97) * spec * 0.8, uCorePulse);
+          // Apply crater bowls & raised rim highlights
+          float craterShade = mix(0.76, 1.0, largeBowl * 0.65 + medBowl * 0.35);
+          regolith *= craterShade;
+          regolith += vec3(0.16, 0.17, 0.19) * (largeRim + medRim + microRim);
 
-          // Eclipse horizon fade on lower hemisphere
-          vec3 finalColor = mix(darkBg, litSurface, clamp(eclipseFactor + fresnel * 0.45 + uCorePulse * 0.6, 0.0, 1.0));
+          // Grazing solar illumination with realistic crater relief near the terminator
+          float reliefHeight = (1.0 - largeBowl) * -0.35 + largeRim * 0.9 + medRim * 0.6 + highlandDust * 0.25;
+          vec3 L = normalize(vec3(0.62, 0.48, 0.64));
+          float ndotl = dot(N, L) + reliefHeight * 0.14;
+          float lunarDay = smoothstep(-0.16, 0.72, ndotl);
+          float oppositionGlow = mix(0.74, 1.12, pow(ndotv, 0.32));
 
-          // Ultra-fine film grain for liquid anodized chrome feel
-          float grain = (fract(sin(dot(gl_FragCoord.xy + vec2(uTime * 11.3, uTime * 7.7), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.022;
-          finalColor += grain;
+          // Soft cool-blue Earthshine on night limb so lunar detail remains gently visible
+          vec3 earthshine = regolith * vec3(0.20, 0.24, 0.32) + vec3(0.03, 0.04, 0.06);
+          vec3 sunlitMoon = regolith * (0.18 + 0.96 * lunarDay) * oppositionGlow;
+          vec3 litMoon    = mix(earthshine, sunlitMoon, lunarDay);
+
+          // Subtle silver-slate Fresnel scatter + gentle About-section telemetry rim
+          vec3 moonRim = mix(vec3(0.38, 0.48, 0.68), vec3(0.86, 0.90, 0.96), lunarDay);
+          litMoon += moonRim * fresnel * (0.28 + 0.34 * lunarDay);
+
+          vec3 coreElectric = vec3(0.145, 0.388, 0.922) * (0.55 + 0.45 * sin(uTime * 2.2)) * fresnel * 1.35;
+          litMoon += coreElectric * uCorePulse;
+
+          vec3 darkBg = vec3(0.047, 0.047, 0.047);
+          float shadowBlend = mix(1.0, smoothstep(-0.55, 0.32, ndotl + 0.40), uEclipseStrength * 0.28);
+          vec3 finalColor = mix(darkBg, litMoon, clamp(shadowBlend + fresnel * 0.42 + uCorePulse * 0.34, 0.26, 1.0));
 
           gl_FragColor = vec4(finalColor, uOpacity);
         }
@@ -1131,10 +1444,51 @@
     });
 
     const eclipseOrb = new THREE.Mesh(orbGeometry, orbMaterial);
-    rootGroup.add(eclipseOrb);
+    planetRig.add(eclipseOrb);
+
+    // Subtle Soft Moonlight Atmospheric Scatter Halo around the Moon
+    const coronaGeo = new THREE.SphereGeometry(2.26, 48, 48);
+    const coronaMat = new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: orbUniforms.uTime,
+        uOpacity: orbUniforms.uOpacity
+      },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.BackSide,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `
+        varying vec3 vWorldPos;
+        varying vec3 vWorldNormal;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldPos = wp.xyz;
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime;
+        uniform float uOpacity;
+        varying vec3 vWorldPos;
+        varying vec3 vWorldNormal;
+
+        void main() {
+          vec3 N = normalize(vWorldNormal);
+          vec3 V = normalize(cameraPosition - vWorldPos);
+          float rim = pow(clamp(dot(-N, V), 0.0, 1.0), 3.4);
+          float shimmer = 0.92 + 0.08 * sin(uTime * 0.9);
+          vec3 glowColor = mix(vec3(0.38, 0.50, 0.72), vec3(0.84, 0.88, 0.96), rim);
+          float alpha = rim * shimmer * 0.20 * uOpacity;
+          gl_FragColor = vec4(glowColor, alpha);
+        }
+      `
+    });
+    const coronaHalo = new THREE.Mesh(coronaGeo, coronaMat);
+    planetRig.add(coronaHalo);
 
     // 2) Work Section Wireframe + Iridescent Point-Cloud Hybrid Shell
-    const pointGeo = new THREE.SphereGeometry(2.26, 64, 64);
+    const pointGeo = new THREE.SphereGeometry(2.02, 52, 52);
     const pointUniforms = {
       uTime: orbUniforms.uTime,
       uNoiseFreq: orbUniforms.uNoiseFreq,
@@ -1163,12 +1517,12 @@
         ${GLSL_NOISE}
 
         void main() {
-          vec3 displaced = displaceOrb(position, uTime, uNoiseFreq, uNoiseAmp * 1.15, uPointerVel, uScrollImpulse);
+          vec3 displaced = displaceOrb(position, uTime, uNoiseFreq, uNoiseAmp, uPointerVel, uScrollImpulse);
           vHueMix = snoise(normalize(position) * 2.0 + vec3(uTime * 0.25)) * 0.5 + 0.5;
           vHeight = normalize(position).y;
 
           vec4 mvPosition = modelViewMatrix * vec4(displaced, 1.0);
-          gl_PointSize = clamp((16.0 / max(-mvPosition.z, 1.0)) * (0.5 + uHybridWeight * 0.85), 1.5, 5.5);
+          gl_PointSize = clamp((16.0 / max(-mvPosition.z, 1.0)) * (0.5 + uHybridWeight * 0.85), 1.5, 5.2);
           gl_Position = projectionMatrix * mvPosition;
         }
       `,
@@ -1195,9 +1549,9 @@
     });
 
     const pointCloudShell = new THREE.Points(pointGeo, pointMaterial);
-    rootGroup.add(pointCloudShell);
+    planetRig.add(pointCloudShell);
 
-    const wireBaseGeo = new THREE.IcosahedronGeometry(2.28, 3);
+    const wireBaseGeo = new THREE.IcosahedronGeometry(2.04, 3);
     const wireGeo = new THREE.WireframeGeometry(wireBaseGeo);
     wireBaseGeo.dispose();
     const wireMaterial = new THREE.LineBasicMaterial({
@@ -1208,10 +1562,10 @@
       depthWrite: false
     });
     const wireShell = new THREE.LineSegments(wireGeo, wireMaterial);
-    rootGroup.add(wireShell);
+    planetRig.add(wireShell);
 
     // 3) About Section Orbiting Constellation of Instanced Micro-Nodes
-    const NODE_COUNT = 132;
+    const NODE_COUNT = 108;
     const nodeGeo = new THREE.IcosahedronGeometry(0.042, 1);
     const nodeMat = new THREE.MeshBasicMaterial({
       color: 0xffffff,
@@ -1233,7 +1587,7 @@
       nodeMeta.push({
         phi,
         theta,
-        baseRadius: 2.35 + (i % 7) * 0.22,
+        baseRadius: 2.32 + (i % 7) * 0.2,
         speed: (0.18 + (i % 5) * 0.045) * (i % 2 === 0 ? 1 : -1),
         inclination: ((i % 9) - 4) * 0.14,
         scale: 0.7 + (i % 4) * 0.25
@@ -1243,6 +1597,104 @@
     }
     if (instancedNodes.instanceColor) instancedNodes.instanceColor.needsUpdate = true;
     rootGroup.add(instancedNodes);
+
+    // 4) Nonstop Dual Volumetric Orbital Rings around the Moon
+    function createOrbitRing(radius, tubeRadius, colorHex, opacity) {
+      const ringGeo = new THREE.TorusGeometry(radius, tubeRadius, 10, 120);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      return new THREE.Mesh(ringGeo, ringMat);
+    }
+
+    const gyroRingA = createOrbitRing(2.86, 0.017, 0x38bdf8, 0.42);
+    gyroRingA.rotation.x = 1.18;
+    gyroRingA.rotation.z = 0.28;
+    rootGroup.add(gyroRingA);
+
+    const gyroRingB = createOrbitRing(3.34, 0.013, 0x818cf8, 0.32);
+    gyroRingB.rotation.x = 0.62;
+    gyroRingB.rotation.y = 0.85;
+    rootGroup.add(gyroRingB);
+
+    // 5) Nonstop Full-Viewport Drifting Telemetry Starfield (360 particles, GPU-driven)
+    const STAR_COUNT = 360;
+    const starPositions = new Float32Array(STAR_COUNT * 3);
+    const starSeeds = new Float32Array(STAR_COUNT * 3);
+    for (let i = 0; i < STAR_COUNT; i++) {
+      starPositions[i * 3] = (Math.random() - 0.5) * 18;
+      starPositions[i * 3 + 1] = (Math.random() - 0.5) * 14;
+      starPositions[i * 3 + 2] = -Math.random() * 9 + 1.2;
+
+      starSeeds[i * 3] = Math.random() * Math.PI * 2;
+      starSeeds[i * 3 + 1] = 0.45 + Math.random() * 0.9;
+      starSeeds[i * 3 + 2] = Math.random();
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+    starGeo.setAttribute('aSeed', new THREE.BufferAttribute(starSeeds, 3));
+
+    const starUniforms = {
+      uTime: orbUniforms.uTime,
+      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 1.75) }
+    };
+
+    const starMat = new THREE.ShaderMaterial({
+      uniforms: starUniforms,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      vertexShader: `
+        attribute vec3 aSeed;
+        uniform float uTime;
+        uniform float uPixelRatio;
+        varying float vHue;
+        varying float vTwinkle;
+
+        void main() {
+          vec3 p = position;
+          float phase = aSeed.x;
+          float speed = aSeed.y;
+
+          p.y = mod(p.y + uTime * speed * 0.82 + 7.0, 14.0) - 7.0;
+          p.x += sin(uTime * 0.68 * speed + phase) * 0.52;
+          p.z += cos(uTime * 0.44 * speed + phase) * 0.32;
+
+          vHue = aSeed.z;
+          vTwinkle = 0.45 + 0.55 * sin(uTime * (1.8 + speed * 1.4) + phase * 2.0);
+
+          vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+          gl_PointSize = clamp((22.0 / max(-mvPosition.z, 1.4)) * uPixelRatio * (0.75 + speed * 0.55), 2.2, 6.8);
+          gl_Position = projectionMatrix * mvPosition;
+        }
+      `,
+      fragmentShader: `
+        varying float vHue;
+        varying float vTwinkle;
+
+        void main() {
+          vec2 c = 2.0 * gl_PointCoord - 1.0;
+          float r = dot(c, c);
+          if (r > 1.0) discard;
+
+          vec3 cBlue = vec3(0.145, 0.388, 0.922);
+          vec3 cCyan = vec3(0.220, 0.741, 0.973);
+          vec3 cViolet = vec3(0.506, 0.549, 0.973);
+          vec3 col = mix(cBlue, cCyan, smoothstep(0.0, 0.55, vHue));
+          col = mix(col, cViolet, smoothstep(0.55, 1.0, vHue));
+
+          float alpha = pow(1.0 - r, 1.55) * (0.42 + 0.58 * vTwinkle);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `
+    });
+
+    const starField = new THREE.Points(starGeo, starMat);
+    scene.add(starField);
 
     // Pre-allocated math objects (Zero GC inside render loop)
     const _dummy = new THREE.Object3D();
@@ -1259,7 +1711,6 @@
     let fpsFrames = 0;
     let fpsAccum = 0;
     let rafId = 0;
-    let swTimerId = 0;
     let contextLost = false;
 
     function updateSceneForFrame(dt) {
@@ -1267,7 +1718,7 @@
         elapsedSimTime += dt;
       }
 
-      const dampAlpha = 1 - Math.exp(-5.2 * dt);
+      const dampAlpha = 1 - Math.exp(-6.5 * dt);
       smoothedProgress += (scrollProgressTarget - smoothedProgress) * dampAlpha;
       smoothedPointerX += (pointerState.normX - smoothedPointerX) * dampAlpha;
       smoothedPointerY += (pointerState.normY - smoothedPointerY) * dampAlpha;
@@ -1278,108 +1729,85 @@
       const p = smoothedProgress;
 
       // Scroll-Driven Choreography Interpolation across 4 Sections
-      // 0.00 - 0.22 Hero | 0.22 - 0.62 Work | 0.62 - 0.85 About | 0.85 - 1.00 Contact
       const wWork = THREE.MathUtils.smoothstep(p, 0.14, 0.34) * (1 - THREE.MathUtils.smoothstep(p, 0.56, 0.72));
       const wAbout = THREE.MathUtils.smoothstep(p, 0.56, 0.72) * (1 - THREE.MathUtils.smoothstep(p, 0.80, 0.92));
       const wContact = THREE.MathUtils.smoothstep(p, 0.80, 0.94);
       const wHero = Math.max(0, 1 - wWork - wAbout - wContact);
 
-      // Target camera & root transforms
       const targetCamZ = 5.8 - wWork * 1.15 - wAbout * 0.35 + wContact * 0.25;
       const targetCamY = 0.15 + wWork * 0.1 - wContact * 0.25;
 
       const targetRootX = 0.0 * wHero + wWork * -1.45 + wAbout * 1.15 + wContact * 0.0;
-      const targetRootY = -0.92 * wHero + wWork * 0.12 + wAbout * 0.05 + wContact * -1.35;
+      const targetRootY = -0.58 * wHero + wWork * 0.12 + wAbout * 0.05 + wContact * -1.15;
 
       camera.position.z += (targetCamZ - camera.position.z) * dampAlpha;
       camera.position.y += (targetCamY - camera.position.y) * dampAlpha;
       camera.lookAt(0, 0, 0);
 
       rootGroup.position.x += (targetRootX - rootGroup.position.x) * dampAlpha;
-      rootGroup.position.y += (targetRootY - rootGroup.position.y) * dampAlpha;
+      rootGroup.position.y += (targetRootY + Math.sin(elapsedSimTime * 0.9) * 0.09 - rootGroup.position.y) * dampAlpha;
 
-      // Scroll-driven globe spin + subtle mouse-tilt parallax
+      // Scroll-driven globe spin + nonstop idle rotation + subtle mouse-tilt parallax
       const scrollSpinY = p * Math.PI * 4.0;
       const scrollTiltX = Math.sin(p * Math.PI * 2.0) * 0.34 + p * 0.28;
       const scrollRollZ = Math.sin(p * Math.PI) * 0.22;
 
-      rootGroup.rotation.y = elapsedSimTime * 0.08 + scrollSpinY + smoothedPointerX * 0.18;
-      rootGroup.rotation.x = scrollTiltX + smoothedPointerY * 0.12;
+      rootGroup.rotation.y = elapsedSimTime * 0.26 + scrollSpinY + smoothedPointerX * 0.18;
+      rootGroup.rotation.x = scrollTiltX + Math.sin(elapsedSimTime * 0.42) * 0.08 + smoothedPointerY * 0.12;
       rootGroup.rotation.z = scrollRollZ;
 
-      // Orb scale, axial spin & shader morphing
-      const targetOrbScale = 1.0 - wAbout * 0.56;
-      eclipseOrb.scale.setScalar(eclipseOrb.scale.x + (targetOrbScale - eclipseOrb.scale.x) * dampAlpha);
-      eclipseOrb.rotation.y = scrollSpinY * 0.55;
-      eclipseOrb.rotation.z = -p * 0.35;
+      // Nonstop dual gyroscope orbital rings
+      gyroRingA.rotation.x = 1.18 + Math.sin(elapsedSimTime * 0.48) * 0.18;
+      gyroRingA.rotation.y = elapsedSimTime * 0.52 + scrollSpinY * 0.35;
+      gyroRingA.rotation.z = 0.28 + elapsedSimTime * 0.22;
+      gyroRingB.rotation.x = 0.62 + elapsedSimTime * 0.36;
+      gyroRingB.rotation.y = 0.85 - elapsedSimTime * 0.44 - scrollSpinY * 0.25;
+
+      starField.rotation.y = smoothedPointerX * 0.05;
+      starField.rotation.x = -smoothedPointerY * 0.04;
+
+      // Moon scale, axial spin & shader morphing
+      const breath = Math.sin(elapsedSimTime * 1.15) * 0.025;
+      const targetOrbScale = 1.0 - wAbout * 0.56 + breath;
+      planetRig.scale.setScalar(planetRig.scale.x + (targetOrbScale - planetRig.scale.x) * dampAlpha);
+      eclipseOrb.rotation.y = elapsedSimTime * 0.34 + scrollSpinY * 0.55;
+      eclipseOrb.rotation.z = -p * 0.35 + Math.sin(elapsedSimTime * 0.5) * 0.06;
 
       orbUniforms.uTime.value = elapsedSimTime;
       orbUniforms.uNoiseFreq.value = 1.35 + wWork * 1.25 + wAbout * 0.35;
-      orbUniforms.uNoiseAmp.value = 0.15 + wWork * 0.11 - wAbout * 0.06 - wContact * 0.04;
+      orbUniforms.uNoiseAmp.value = 0.17 + wWork * 0.11 - wAbout * 0.05 - wContact * 0.03;
       orbUniforms.uPointerVel.value.set(smoothedPointerVelX, smoothedPointerVelY);
       orbUniforms.uScrollImpulse.value = smoothedScrollImp;
       orbUniforms.uEclipseStrength.value = Math.max(0.15, 1.0 - wWork * 0.45 - wAbout * 0.85);
       orbUniforms.uCorePulse.value = wAbout;
 
-      // Work Section: Hybrid Wireframe + Iridescent Point Cloud counter-spin on scroll
-      pointUniforms.uHybridWeight.value = wWork;
-      pointCloudShell.visible = wWork > 0.01;
-      pointCloudShell.rotation.y = elapsedSimTime * 0.06 + scrollSpinY * 0.45;
-      pointCloudShell.rotation.x = -p * 0.4;
+      pointUniforms.uHybridWeight.value = Math.max(0.32, wWork);
+      pointCloudShell.rotation.y = elapsedSimTime * 0.22 + scrollSpinY * 0.45;
+      pointCloudShell.rotation.x = -p * 0.4 + Math.cos(elapsedSimTime * 0.3) * 0.08;
 
-      wireShell.visible = wWork > 0.01;
-      wireMaterial.opacity = wWork * 0.16;
-      wireShell.rotation.y = -elapsedSimTime * 0.09 - scrollSpinY * 0.65;
-      wireShell.rotation.z = elapsedSimTime * 0.04 + p * 0.5;
+      wireMaterial.opacity = Math.max(0.11, wWork * 0.24);
+      wireShell.rotation.y = -elapsedSimTime * 0.26 - scrollSpinY * 0.65;
+      wireShell.rotation.z = elapsedSimTime * 0.14 + p * 0.5;
 
-      // About Section: Instanced Micro-Node Constellation
-      const constellationWeight = Math.max(0, wAbout + wWork * 0.12);
-      instancedNodes.visible = constellationWeight > 0.01;
+      const constellationWeight = Math.max(0.14, wAbout + wWork * 0.16);
       nodeMat.opacity = Math.min(0.88, constellationWeight * 0.9);
+      const convergePull = 1.0 - wContact * 0.65;
+      for (let i = 0; i < NODE_COUNT; i++) {
+        const m = nodeMeta[i];
+        const angle = m.theta + elapsedSimTime * m.speed;
+        const r = (1.6 + (m.baseRadius - 1.6) * (0.35 + constellationWeight * 0.85)) * convergePull;
 
-      if (instancedNodes.visible) {
-        const convergePull = 1.0 - wContact * 0.65;
-        for (let i = 0; i < NODE_COUNT; i++) {
-          const m = nodeMeta[i];
-          const angle = m.theta + elapsedSimTime * m.speed;
-          const r = (1.6 + (m.baseRadius - 1.6) * (0.35 + constellationWeight * 0.85)) * convergePull;
+        const x = r * Math.sin(m.phi) * Math.cos(angle);
+        const y = r * Math.cos(m.phi) * 0.72 + Math.sin(angle * 1.5 + m.inclination) * 0.28;
+        const z = r * Math.sin(m.phi) * Math.sin(angle);
 
-          const x = r * Math.sin(m.phi) * Math.cos(angle);
-          const y = r * Math.cos(m.phi) * 0.72 + Math.sin(angle * 1.5 + m.inclination) * 0.28;
-          const z = r * Math.sin(m.phi) * Math.sin(angle);
-
-          _dummy.position.set(x, y, z);
-          _dummy.rotation.set(elapsedSimTime * 0.4 + i, angle, 0);
-          _dummy.scale.setScalar(m.scale * (0.4 + constellationWeight * 0.85));
-          _dummy.updateMatrix();
-          instancedNodes.setMatrixAt(i, _dummy.matrix);
-        }
-        instancedNodes.instanceMatrix.needsUpdate = true;
+        _dummy.position.set(x, y, z);
+        _dummy.rotation.set(elapsedSimTime * 0.4 + i, angle, 0);
+        _dummy.scale.setScalar(m.scale * (0.45 + constellationWeight * 0.85));
+        _dummy.updateMatrix();
+        instancedNodes.setMatrixAt(i, _dummy.matrix);
       }
-    }
-
-    function afterDraw(cb) {
-      const gl = renderer.getContext();
-      if (!gl || typeof gl.fenceSync !== 'function') {
-        swTimerId = window.setTimeout(cb, 80);
-        return;
-      }
-      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-      gl.flush();
-      const poll = () => {
-        if (!sync) {
-          swTimerId = window.setTimeout(cb, 80);
-          return;
-        }
-        const status = gl.getSyncParameter(sync, gl.SYNC_STATUS);
-        if (status === gl.UNSIGNALED) {
-          swTimerId = window.setTimeout(poll, 5);
-        } else {
-          gl.deleteSync(sync);
-          swTimerId = window.setTimeout(cb, 80);
-        }
-      };
-      swTimerId = window.setTimeout(poll, 5);
+      instancedNodes.instanceMatrix.needsUpdate = true;
     }
 
     function renderLoop(now) {
@@ -1388,7 +1816,7 @@
         return;
       }
 
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTs) / 1000));
+      const dt = Math.min(0.033, Math.max(0.001, (now - lastFrameTs) / 1000));
       lastFrameTs = now;
 
       updateSceneForFrame(dt);
@@ -1403,15 +1831,7 @@
         fpsAccum = 0;
       }
 
-      if (isSoftwareGl) {
-        afterDraw(() => {
-          if (!motionState.paused && !document.hidden && !contextLost) {
-            renderLoop(performance.now());
-          }
-        });
-      } else {
-        rafId = window.requestAnimationFrame(renderLoop);
-      }
+      rafId = window.requestAnimationFrame(renderLoop);
     }
 
     function startWebGL() {
@@ -1424,10 +1844,6 @@
       if (rafId) {
         window.cancelAnimationFrame(rafId);
         rafId = 0;
-      }
-      if (swTimerId) {
-        window.clearTimeout(swTimerId);
-        swTimerId = 0;
       }
     }
 
@@ -1456,7 +1872,9 @@
     window.addEventListener('resize', () => {
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+      const dpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.75);
+      renderer.setPixelRatio(dpr);
+      pointUniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, 1.75);
       renderer.setSize(window.innerWidth, window.innerHeight, false);
       if (motionState.paused) {
         renderer.render(scene, camera);
